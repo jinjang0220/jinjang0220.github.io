@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Person tracking and re-identification · Hajin Jang</title>
+<meta name="description" content="Real-time person tracking and re-identification for humanoid service robots, built for RoboCup@Home and presented at KSEA 2026.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%E2%9A%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="sheet">
+  <aside class="side">
+    <a class="name" href="../index.html">Hajin Jang</a>
+    <p>Mechanical Engineering, B.S.</p>
+    <p>Cockrell School of Engineering, UT Austin</p>
+    <p>Expected May 2029</p>
+    <nav aria-label="Sections">
+      <a href="../index.html#work">Work</a>
+      <a href="../index.html#earlier" aria-current="page">Earlier projects</a>
+      <a href="../index.html#recognition" aria-current="page">Patents and awards</a>
+      <a href="../index.html#skills" aria-current="page">Skills</a>
+      <a href="../index.html#leadership" aria-current="page">Leadership</a>
+      <a href="../index.html#contact" aria-current="page">Contact</a>
+    </nav>
+    <p class="reach"><a href="mailto:jhajin0220@gmail.com">jhajin0220@gmail.com</a></p>
+    <p class="reach"><a href="https://www.linkedin.com/in/hajin-jang-meche" rel="noopener">LinkedIn</a></p>
+    <p>Austin, TX</p>
+  </aside>
+  <main id="main">
+
+    <a class="back" href="../index.html#work">Back to work</a>
+    <h1 class="page">Person tracking and re-identification for humanoid robots</h1>
+    <dl class="tb">
+      <div><dt>Lab</dt><dd>Humanoid Robotics Lab, UT Austin</dd></div>
+      <div><dt>Role</dt><dd>Undergraduate researcher</dd></div>
+      <div><dt>Dates</dt><dd>Dec 2025 – May 2026</dd></div>
+      <div><dt>Context</dt><dd>RoboCup@Home</dd></div>
+      <div><dt>Presented</dt><dd>Austin KSEA 2026 Undergraduate Research Symposium, with Seohyun Park</dd></div>
+    </dl>
+
+    <p>A service robot has to keep following the right person when people cross paths, leave the frame, or come back. Two similar-looking people crossing can swap IDs, and a person hidden behind an object can lose their identity completely. I designed and implemented the tracking and re-identification pipeline that runs on the lab’s humanoid robots.</p>
+
+    <div class="block">
+      <div class="row two">
+        <figure><img src="../assets/img/lab-humanoids.jpg" width="1200" height="1600" alt="Two humanoid robots in the lab; the nearer one has a ZED stereo camera in its head" loading="lazy"><figcaption>The lab’s humanoid robots. The ZED stereo camera sits in the head.</figcaption></figure>
+        <figure><img src="../assets/img/lab-bench.jpg" width="900" height="1600" alt="Laptop with code open and a monitor showing the robot camera feed, next to two humanoid robots" loading="lazy"><figcaption>Running the tracker, with the robot’s camera feed on the monitor.</figcaption></figure>
+      </div>
+    </div>
+
+    <h3 style="margin:48px 0 14px;">How it works</h3>
+    <p>Video from the ZED camera goes through YOLO-Pose for boxes and skeletons, then OSNet with StrongSORT, which assigns and propagates IDs with Kalman filtering and appearance Re-ID. A recovery layer sits on top and overrides IDs that go unstable. Three ideas do most of the work.</p>
+    <p><strong>A face as the anchor.</strong> The tracker’s ID is only provisional. When a face matches a stored one (cosine distance under 0.38), the person’s verified ID is bound to that tracker ID. Only the top 30% of each box is cropped for the face model, which cuts the compute by about 70% compared with processing the full body.</p>
+    <p><strong>An ID translation map.</strong> The binding between tracker ID and verified ID is kept for the session, so identity survives occlusion even when no face is visible.</p>
+    <p><strong>Spatio-temporal rules.</strong> Older tracks are less likely to be overridden, IoU matching reduces flicker for people who stand still, and each verified ID maps to only one tracker ID at a time.</p>
+
+    <table class="spec">
+      <tr><th scope="row">Speed</th><td>22+ FPS on a Jetson AGX Orin, inside a 200 ms latency budget</td></tr>
+      <tr><th scope="row">ID switches</th><td>About 9 per 1000 frames, against about 45 for StrongSORT alone (80% fewer)</td></tr>
+      <tr><th scope="row">Re-entry</th><td>90% recovery after 30+ seconds of occlusion, against about 10% for the baseline</td></tr>
+      <tr><th scope="row">Face model</th><td>Edge-optimized, 128-dimensional vectors, stored per session</td></tr>
+      <tr><th scope="row">Stack</th><td>Python, PyTorch, ROS2, OpenCV, CvBridge, ZED SDK, Ubuntu 22.04</td></tr>
+    </table>
+    <p>These results come from visual testing on occlusion and cross-path scenarios. Next is a quantitative evaluation of the full pipeline with MOTA and IDF1, and a comparison with newer re-identification models.</p>
+
+    <div class="block">
+      <h3 style="margin-bottom:16px;">Demos</h3>
+      <div class="row two">
+        <figure>
+          <video controls muted loop playsinline preload="metadata" poster="../assets/video/track-two-people-a.jpg" width="1280" height="720">
+            <source src="../assets/video/track-two-people-a.mp4" type="video/mp4">
+          </video>
+          <figcaption>Two similarly dressed people in frame; each keeps their ID.</figcaption>
+        </figure>
+        <figure>
+          <video controls muted loop playsinline preload="metadata" poster="../assets/video/track-two-people-b.jpg" width="1280" height="720">
+            <source src="../assets/video/track-two-people-b.mp4" type="video/mp4">
+          </video>
+          <figcaption>Two people in similar shirts, tracked together.</figcaption>
+        </figure>
+        <figure>
+          <video controls muted loop playsinline preload="metadata" poster="../assets/video/track-single.jpg" width="1280" height="720">
+            <source src="../assets/video/track-single.mp4" type="video/mp4">
+          </video>
+          <figcaption>One person in frame, ID held as they move.</figcaption>
+        </figure>
+        <figure>
+          <video controls muted loop playsinline preload="metadata" poster="../assets/video/track-face-covered.jpg" width="1280" height="720">
+            <source src="../assets/video/track-face-covered.mp4" type="video/mp4">
+          </video>
+          <figcaption>Face partly covered; the ID holds.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3 style="margin-bottom:16px;">From the KSEA 2026 slides</h3>
+      <div class="row two">
+        <figure><img src="../assets/slides/s-02.jpg" width="1100" height="619" alt="Slide describing cross-path and occlusion failures in person tracking" loading="lazy"><figcaption>The two failures it has to fix: crossings and occlusions.</figcaption></figure>
+        <figure><img src="../assets/slides/s-05.jpg" width="1100" height="619" alt="Slide showing the hybrid pipeline from raw video to final ID" loading="lazy"><figcaption>The pipeline from camera to stable ID.</figcaption></figure>
+        <figure><img src="../assets/slides/s-07.jpg" width="1100" height="619" alt="Slide showing how a tracker ID is bound to a verified face ID" loading="lazy"><figcaption>Binding a tracker ID to a verified face.</figcaption></figure>
+        <figure><img src="../assets/slides/s-13.jpg" width="1100" height="619" alt="Slide with results comparing the baseline and the hybrid framework" loading="lazy"><figcaption>Results against the StrongSORT baseline.</figcaption></figure>
+      </div>
+      <p style="margin-top:20px;"><a href="../assets/ksea-2026-human-tracking-reid.pdf">Download the full slides (PDF)</a></p>
+    </div>
+
+    <footer>Hajin Jang, 2026</footer>
+  </main>
+</div>
+</body>
+</html>
